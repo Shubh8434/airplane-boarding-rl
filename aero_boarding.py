@@ -160,9 +160,9 @@ class AirplaneEnv(gym.Env):
         # pygame rendering state (created lazily on first human render)
         self.window = None
         self.clock = None
-        self.cell = 46          # pixel size of one seat/aisle cell
-        self.pad = 20           # outer padding
-        self.gap = 40           # gap between seat block and aisle
+        self.cell = 64          # pixel size of one seat/aisle cell
+        self.pad = 28           # outer padding
+        self.gap = 52           # gap between seat block and aisle
 
         # In rgb_array mode, every _move() appends its rendered frame here so a
         # recorder can capture intermediate moves (e.g. the final aisle drain
@@ -366,7 +366,7 @@ class AirplaneEnv(gym.Env):
         # blitted to the window; in rgb_array mode it is returned as a frame.
         surface = pygame.Surface((width, height))
 
-        font = pygame.font.SysFont(None, 18)
+        font = pygame.font.SysFont(None, int(cell * 0.42))
         surface.fill((245, 245, 245))
 
         def draw_cell(px, py, color, label, text_color=(255, 255, 255)):

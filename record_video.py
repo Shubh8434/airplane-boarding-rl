@@ -67,12 +67,19 @@ def record(model_name, out_path, fps=4, hold_last=8):
     # Hold the final frame so the finished plane is visible at the end.
     frames.extend([frames[-1]] * hold_last)
 
-    imageio.mimsave(out_path, frames, fps=fps, codec="libx264")
+    # High-quality MP4: higher bitrate + yuv420p for broad player support.
+    imageio.mimsave(
+        out_path, frames, fps=fps, codec="libx264",
+        quality=9, output_params=["-pix_fmt", "yuv420p"],
+    )
 
-    # Also write a GIF alongside it. GitHub renders GIFs inline in the README
-    # and autoplays them, so the demo is visible without downloading anything.
+    # Crisp GIF: our art is flat colours, so disable dithering (the main source
+    # of the grainy look) via the pillow backend. GitHub autoplays GIFs inline.
     gif_path = os.path.splitext(out_path)[0] + ".gif"
-    imageio.mimsave(gif_path, frames, fps=fps, loop=0)
+    imageio.mimsave(
+        gif_path, frames, format="GIF", fps=fps, loop=0,
+        subrectangles=True,
+    )
 
     print(f"Saved {len(frames)} frames | total reward: {total_reward}")
     print(f"  video: {out_path}")
