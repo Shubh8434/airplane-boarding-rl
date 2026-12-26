@@ -333,8 +333,13 @@ class AirplaneEnv(gym.Env):
         # so width is driven by whichever is longer.
         aisle_len = max(self.num_of_rows, len(self.boarding_line.line))
         seat_block_h = self.seats_per_rows * cell
+        # Lobby sits below the aisle: column per plane row, waiting passengers
+        # stacked downward. Height = the fullest lobby row (starts at seats_per_row).
+        lobby_depth = max((len(r.passengers) for r in self.lobby.lobby_rows), default=0)
+        lobby_block_h = lobby_depth * cell
         width = pad + aisle_len * cell + pad
-        height = pad + seat_block_h + gap + cell + pad + 30  # +legend row
+        # seats + gap + aisle + gap + lobby(+its label) + legend row
+        height = pad + seat_block_h + gap + cell + gap + 20 + lobby_block_h + pad + 30
 
         human = self.render_mode == 'human'
 
@@ -392,6 +397,19 @@ class AirplaneEnv(gym.Env):
             else:
                 color = self._STATUS_COLORS[passenger.status]
                 draw_cell(px, aisle_y, color, f"{passenger.seat_num}")
+
+        # Lobby: waiting passengers not yet in the aisle. Column per plane row
+        # (aligned with the seats above), stacked downward. Shown in a muted
+        # grey so it reads as "waiting", distinct from the status colours.
+        label_y = aisle_y + cell + gap // 2
+        lbl = font.render("Lobby (waiting)", True, (90, 90, 90))
+        surface.blit(lbl, (pad, label_y))
+        lobby_y = label_y + 20
+        for r, lobby_row in enumerate(self.lobby.lobby_rows):
+            for d, passenger in enumerate(lobby_row.passengers):
+                px = pad + r * cell
+                py = lobby_y + d * cell
+                draw_cell(px, py, (176, 190, 197), f"{passenger.seat_num}", (40, 40, 40))
 
         # Legend along the bottom.
         lx = pad
