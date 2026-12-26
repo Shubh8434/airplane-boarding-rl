@@ -337,9 +337,12 @@ class AirplaneEnv(gym.Env):
         # stacked downward. Height = the fullest lobby row (starts at seats_per_row).
         lobby_depth = max((len(r.passengers) for r in self.lobby.lobby_rows), default=0)
         lobby_block_h = lobby_depth * cell
+        title_h = 26  # height reserved for each section title
         width = pad + aisle_len * cell + pad
-        # seats + gap + aisle + gap + lobby(+its label) + legend row
-        height = pad + seat_block_h + gap + cell + gap + 20 + lobby_block_h + pad + 30
+        # title + seats + gap + title + aisle + gap + title + lobby + legend
+        height = (pad + title_h + seat_block_h + gap
+                  + title_h + cell + gap
+                  + title_h + lobby_block_h + pad + 30)
 
         human = self.render_mode == 'human'
 
@@ -366,7 +369,8 @@ class AirplaneEnv(gym.Env):
         # blitted to the window; in rgb_array mode it is returned as a frame.
         surface = pygame.Surface((width, height))
 
-        font = pygame.font.SysFont(None, int(cell * 0.42))
+        font = pygame.font.SysFont(None, int(cell * 0.38))
+        title_font = pygame.font.SysFont(None, 24, bold=True)
         surface.fill((245, 245, 245))
 
         def draw_cell(px, py, color, label, text_color=(255, 255, 255)):
@@ -377,39 +381,52 @@ class AirplaneEnv(gym.Env):
                 img = font.render(label, True, text_color)
                 surface.blit(img, img.get_rect(center=rect.center))
 
-        # Seats (top block): column per plane row, seats stacked vertically.
+        def draw_title(text, y):
+            img = title_font.render(text, True, (33, 33, 33))
+            surface.blit(img, (pad, y))
+
+        # Seats as S01, S02...; passengers (assigned to those seats) as P01, P02...
+        def seat_tag(n):
+            return f"S{n + 1:02d}"
+
+        def pax_tag(n):
+            return f"P{n + 1:02d}"
+
+        # --- Airplane Seats (top block): column per plane row, seats stacked.
+        draw_title("Airplane Seats", pad)
+        seats_y = pad + title_h
         for r, row in enumerate(self.airplane_rows):
             for c, seat in enumerate(row.seats):
                 px = pad + r * cell
-                py = pad + c * cell
+                py = seats_y + c * cell
                 if seat.passenger is None:
-                    draw_cell(px, py, (224, 224, 224), f"{seat.seat_num}", (90, 90, 90))
+                    draw_cell(px, py, (224, 224, 224), seat_tag(seat.seat_num), (90, 90, 90))
                 else:
                     draw_cell(px, py, self._STATUS_COLORS[PassengerStatus.SEATED],
-                              f"{seat.seat_num}")
+                              pax_tag(seat.passenger.seat_num))
 
-        # Aisle / boarding line: horizontal strip below the seats.
-        aisle_y = pad + seat_block_h + gap
+        # --- Boarding Line (aisle): horizontal strip below the seats.
+        aisle_title_y = seats_y + seat_block_h + gap - title_h
+        draw_title("Boarding Line", aisle_title_y)
+        aisle_y = aisle_title_y + title_h
         for i, passenger in enumerate(self.boarding_line.line):
             px = pad + i * cell
             if passenger is None:
                 draw_cell(px, aisle_y, (235, 235, 235), "", (0, 0, 0))
             else:
                 color = self._STATUS_COLORS[passenger.status]
-                draw_cell(px, aisle_y, color, f"{passenger.seat_num}")
+                draw_cell(px, aisle_y, color, pax_tag(passenger.seat_num))
 
-        # Lobby: waiting passengers not yet in the aisle. Column per plane row
-        # (aligned with the seats above), stacked downward. Shown in a muted
-        # grey so it reads as "waiting", distinct from the status colours.
-        label_y = aisle_y + cell + gap // 2
-        lbl = font.render("Lobby (waiting)", True, (90, 90, 90))
-        surface.blit(lbl, (pad, label_y))
-        lobby_y = label_y + 20
+        # --- Lobby (waiting): passengers not yet in the aisle. Column per plane
+        # row (aligned with the seats above), stacked downward. Muted grey.
+        lobby_title_y = aisle_y + cell + gap - title_h
+        draw_title("Lobby (waiting)", lobby_title_y)
+        lobby_y = lobby_title_y + title_h
         for r, lobby_row in enumerate(self.lobby.lobby_rows):
             for d, passenger in enumerate(lobby_row.passengers):
                 px = pad + r * cell
                 py = lobby_y + d * cell
-                draw_cell(px, py, (176, 190, 197), f"{passenger.seat_num}", (40, 40, 40))
+                draw_cell(px, py, (176, 190, 197), pax_tag(passenger.seat_num), (40, 40, 40))
 
         # Legend along the bottom.
         lx = pad
