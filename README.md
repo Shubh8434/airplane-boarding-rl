@@ -48,7 +48,7 @@ Live window — edit the bottom of `agent.py` to call `test_sb3(...)`, then run
 A recorded run of the trained agent. Green = moving, red = stalled,
 amber = stowing luggage, blue = seated.
 
-<img src="media/boarding_demo.gif" alt="Boarding demo" width="100%" />
+<img src="media/boarding_demo.gif" alt="Boarding demo" width="50%" />
 
 ([Download the MP4](media/boarding_demo.mp4) for higher quality.)
 
