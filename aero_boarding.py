@@ -325,13 +325,16 @@ class AirplaneEnv(gym.Env):
 
         cell, pad, gap = self.cell, self.pad, self.gap
 
-        # Seat block is (rows x seats); the aisle line sits to its right.
+        # Horizontal layout (wide and short):
+        #   - plane rows run left -> right (one column per row),
+        #   - seats within a row stack vertically,
+        #   - the aisle / boarding line is a horizontal strip BELOW the seats.
         # The aisle can be longer than num_of_rows (passengers queued outside),
-        # so size the window to whichever is longer.
+        # so width is driven by whichever is longer.
         aisle_len = max(self.num_of_rows, len(self.boarding_line.line))
-        seat_block_w = self.seats_per_rows * cell
-        width = pad + seat_block_w + gap + cell + pad
-        height = pad + aisle_len * cell + pad + 40  # extra space for legend
+        seat_block_h = self.seats_per_rows * cell
+        width = pad + aisle_len * cell + pad
+        height = pad + seat_block_h + gap + cell + pad + 30  # +legend row
 
         human = self.render_mode == 'human'
 
@@ -369,26 +372,26 @@ class AirplaneEnv(gym.Env):
                 img = font.render(label, True, text_color)
                 surface.blit(img, img.get_rect(center=rect.center))
 
-        # Seats (left block). Blue when occupied, light grey when empty.
+        # Seats (top block): column per plane row, seats stacked vertically.
         for r, row in enumerate(self.airplane_rows):
             for c, seat in enumerate(row.seats):
-                px = pad + c * cell
-                py = pad + r * cell
+                px = pad + r * cell
+                py = pad + c * cell
                 if seat.passenger is None:
                     draw_cell(px, py, (224, 224, 224), f"{seat.seat_num}", (90, 90, 90))
                 else:
                     draw_cell(px, py, self._STATUS_COLORS[PassengerStatus.SEATED],
                               f"{seat.seat_num}")
 
-        # Aisle / boarding line (right column), colour-coded by status.
-        aisle_x = pad + seat_block_w + gap
+        # Aisle / boarding line: horizontal strip below the seats.
+        aisle_y = pad + seat_block_h + gap
         for i, passenger in enumerate(self.boarding_line.line):
-            py = pad + i * cell
+            px = pad + i * cell
             if passenger is None:
-                draw_cell(aisle_x, py, (235, 235, 235), "", (0, 0, 0))
+                draw_cell(px, aisle_y, (235, 235, 235), "", (0, 0, 0))
             else:
                 color = self._STATUS_COLORS[passenger.status]
-                draw_cell(aisle_x, py, color, f"{passenger.seat_num}")
+                draw_cell(px, aisle_y, color, f"{passenger.seat_num}")
 
         # Legend along the bottom.
         lx = pad
