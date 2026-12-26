@@ -43,14 +43,16 @@ python -m tensorboard.main --logdir=logs
 Live window — edit the bottom of `agent.py` to call `test_sb3(...)`, then run
 `python agent.py` from a desktop session (pygame needs a display).
 
-## Demo video
+## Demo
 
-A recorded run of the trained agent (green = moving, red = stalled,
-amber = stowing luggage, blue = seated):
+A recorded run of the trained agent. Green = moving, red = stalled,
+amber = stowing luggage, blue = seated.
 
-https://github.com/Shubh8434/airplane-boarding-rl/raw/main/media/boarding_demo.mp4
+![Boarding demo](media/boarding_demo.gif)
 
-Regenerate it headlessly (no display needed) with:
+([Download the MP4](media/boarding_demo.mp4) for higher quality.)
+
+Regenerate both headlessly (no display needed) with:
 
 ```bash
 python record_video.py --out media/boarding_demo.mp4

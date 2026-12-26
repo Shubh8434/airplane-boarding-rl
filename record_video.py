@@ -32,17 +32,22 @@ def record(model_name, out_path, fps=4, hold_last=8):
     model = MaskablePPO.load(f"models/{model_name}", env=env, device=DEVICE)
 
     frames = []
+    unwrapped = env.unwrapped
     obs, _ = env.reset()
-    frames.append(env.render())
+    # reset() renders the initial empty plane; capture it.
+    frames.append(unwrapped.render())
 
     total_reward = 0
     terminated = False
     while not terminated:
         action_masks = get_action_masks(env)
         action, _ = model.predict(obs, deterministic=True, action_masks=action_masks)
+        # Each step may run several internal _move()s (especially the final
+        # drain). The env records every one of those into frame_buffer.
+        unwrapped.frame_buffer = []
         obs, reward, terminated, _, _ = env.step(action)
         total_reward += reward
-        frames.append(env.render())
+        frames.extend(unwrapped.frame_buffer)
 
     env.close()
 
@@ -63,7 +68,15 @@ def record(model_name, out_path, fps=4, hold_last=8):
     frames.extend([frames[-1]] * hold_last)
 
     imageio.mimsave(out_path, frames, fps=fps, codec="libx264")
-    print(f"Saved {len(frames)} frames to {out_path} | total reward: {total_reward}")
+
+    # Also write a GIF alongside it. GitHub renders GIFs inline in the README
+    # and autoplays them, so the demo is visible without downloading anything.
+    gif_path = os.path.splitext(out_path)[0] + ".gif"
+    imageio.mimsave(gif_path, frames, fps=fps, loop=0)
+
+    print(f"Saved {len(frames)} frames | total reward: {total_reward}")
+    print(f"  video: {out_path}")
+    print(f"  gif:   {gif_path}")
 
 
 if __name__ == "__main__":

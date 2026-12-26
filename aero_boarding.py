@@ -164,6 +164,11 @@ class AirplaneEnv(gym.Env):
         self.pad = 20           # outer padding
         self.gap = 40           # gap between seat block and aisle
 
+        # In rgb_array mode, every _move() appends its rendered frame here so a
+        # recorder can capture intermediate moves (e.g. the final aisle drain
+        # that happens inside a single step()).
+        self.frame_buffer = []
+
         #reset the environment
         self.reset()
 
@@ -261,8 +266,11 @@ class AirplaneEnv(gym.Env):
         # Move line forward
         self.boarding_line.move_forward()
 
-        self.render()
-        
+        frame = self.render()
+        # Capture every intermediate move for video recording.
+        if self.render_mode == 'rgb_array' and frame is not None:
+            self.frame_buffer.append(frame)
+
     def render(self):
         if self.render_mode is  None:
             return 
