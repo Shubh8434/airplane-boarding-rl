@@ -147,7 +147,7 @@ class AirplaneRow:
         return False
 
 class AirplaneEnv(gym.Env):
-    metadata = {'render_modes': ['human', 'terminal'], 'render_fps': 4}
+    metadata = {'render_modes': ['human', 'terminal', 'rgb_array'], 'render_fps': 4}
 
     def __init__(self, render_mode= None, num_of_rows=3, seats_per_rows=5):
         
@@ -271,6 +271,8 @@ class AirplaneEnv(gym.Env):
             self._render_terminal()
         elif self.render_mode == 'human':
             self._render_pygame()
+        elif self.render_mode == 'rgb_array':
+            return self._render_pygame()
 
     def _render_terminal(self):
             print("Seats".center(19) + " | Aisle Line")
@@ -323,30 +325,41 @@ class AirplaneEnv(gym.Env):
         width = pad + seat_block_w + gap + cell + pad
         height = pad + aisle_len * cell + pad + 40  # extra space for legend
 
-        if self.window is None:
-            pygame.init()
-            pygame.display.set_caption("Airplane Boarding")
-            self.window = pygame.display.set_mode((width, height))
-            self.clock = pygame.time.Clock()
-        elif self.window.get_size() != (width, height):
-            self.window = pygame.display.set_mode((width, height))
+        human = self.render_mode == 'human'
 
-        # Keep the OS from thinking the window is unresponsive.
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                self.close()
-                return
+        if not pygame.get_init():
+            pygame.init()
+        if not pygame.font.get_init():
+            pygame.font.init()
+
+        if human:
+            if self.window is None:
+                pygame.display.set_caption("Airplane Boarding")
+                self.window = pygame.display.set_mode((width, height))
+                self.clock = pygame.time.Clock()
+            elif self.window.get_size() != (width, height):
+                self.window = pygame.display.set_mode((width, height))
+
+            # Keep the OS from thinking the window is unresponsive.
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.close()
+                    return
+
+        # Draw everything onto an offscreen surface. In human mode it is then
+        # blitted to the window; in rgb_array mode it is returned as a frame.
+        surface = pygame.Surface((width, height))
 
         font = pygame.font.SysFont(None, 18)
-        self.window.fill((245, 245, 245))
+        surface.fill((245, 245, 245))
 
         def draw_cell(px, py, color, label, text_color=(255, 255, 255)):
             rect = pygame.Rect(px, py, cell - 4, cell - 4)
-            pygame.draw.rect(self.window, color, rect, border_radius=6)
-            pygame.draw.rect(self.window, (120, 120, 120), rect, width=1, border_radius=6)
+            pygame.draw.rect(surface, color, rect, border_radius=6)
+            pygame.draw.rect(surface, (120, 120, 120), rect, width=1, border_radius=6)
             if label:
                 img = font.render(label, True, text_color)
-                self.window.blit(img, img.get_rect(center=rect.center))
+                surface.blit(img, img.get_rect(center=rect.center))
 
         # Seats (left block). Blue when occupied, light grey when empty.
         for r, row in enumerate(self.airplane_rows):
@@ -373,21 +386,28 @@ class AirplaneEnv(gym.Env):
         lx = pad
         ly = height - 30
         for status, color in self._STATUS_COLORS.items():
-            pygame.draw.rect(self.window, color, pygame.Rect(lx, ly, 14, 14), border_radius=3)
+            pygame.draw.rect(surface, color, pygame.Rect(lx, ly, 14, 14), border_radius=3)
             img = font.render(str(status), True, (40, 40, 40))
-            self.window.blit(img, (lx + 20, ly))
+            surface.blit(img, (lx + 20, ly))
             lx += 26 + img.get_width() + 14
 
-        pygame.display.flip()
-        self.clock.tick(self.metadata['render_fps'])
+        if human:
+            self.window.blit(surface, (0, 0))
+            pygame.display.flip()
+            self.clock.tick(self.metadata['render_fps'])
+            return
+
+        # rgb_array: return frame as (H, W, 3) uint8
+        import numpy as np
+        return np.transpose(pygame.surfarray.array3d(surface), (1, 0, 2))
 
     def close(self):
-        if self.window is not None:
-            import pygame
+        import pygame
+        if pygame.get_init():
             pygame.display.quit()
             pygame.quit()
-            self.window = None
-            self.clock = None
+        self.window = None
+        self.clock = None
 
     def action_masks(self) -> list[bool]:
         mask = []
