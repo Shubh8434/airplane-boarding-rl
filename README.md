@@ -48,9 +48,9 @@ Live window — edit the bottom of `agent.py` to call `test_sb3(...)`, then run
 A recorded run of the trained agent. Green = moving, red = stalled,
 amber = stowing luggage, blue = seated.
 
-<img src="media/boarding_demo_v2.gif" alt="Boarding demo" width="50%" />
+<img src="media/boarding_demo_v3.gif" alt="Boarding demo" width="50%" />
 
-([Download the MP4](media/boarding_demo_v2.mp4) for higher quality.)
+([Download the MP4](media/boarding_demo_v3.mp4) for higher quality.)
 
 Regenerate both headlessly (no display needed) with:
 
